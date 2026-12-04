@@ -88,17 +88,17 @@
 
     async function pageInit() {
         const lastDbUpdate = @json($lastDbUpdate);
-        const idbLastUpdate = await getLocalLastUpdate();
+        const idbLastUpdate = getLastUpdate();
 
         if(lastDbUpdate === idbLastUpdate){
             console.log('matched')
             return
         }
 
-        console.log('im here')
-        let newUpdates = await getNewUpdateFromDB(idbLastUpdate)
-        
-        console.log(newUpdates)
+        const newUpdates = await getNewUpdateFromDB(idbLastUpdate)
+        const test = await storeAggregateData(newUpdates.data)
+        setLastUpdate(newUpdates.latestDate)
+
         dropAreaInit()
     }
 
