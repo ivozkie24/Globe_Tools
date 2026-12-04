@@ -18,9 +18,13 @@ return new class extends Migration
             $table->date('aggregate_date')->index();
             $table->integer('sample_count');
             $table->string('technology');
-            $table->decimal('consistency', 2);
-            $table->decimal('good_sample', 2);
-            $table->decimal('bad_sample', 2);
+            $table->float('consistency', 53);
+            $table->float('good_sample', 53);
+            $table->float('bad_sample', 53);
+
+            $table->unique(
+                ['aggregate_date', 'technology', 'provider']
+            );
 
             $table->timestamps();
         });

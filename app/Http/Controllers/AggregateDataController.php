@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AggregateData;
 use Illuminate\Http\Request;
 
 class AggregateDataController extends Controller
@@ -11,7 +12,9 @@ class AggregateDataController extends Controller
      */
     public function index()
     {
-        
+        $lastDbUpdate = AggregateData::max('updated_at');
+
+        return view('welcome', compact('lastDbUpdate'));
     }
 
     /**
@@ -27,17 +30,42 @@ class AggregateDataController extends Controller
      */
     public function store(Request $request)
     {
-        // $validated = $request->validate([
-        //     'data.*.aggregate_date' => 'required|date_format:Y-m-d',
-        //     'data.*.items.*.provider'       => 'required|string|max:255',
-        //     'data.*.items.*.sample_count'   => 'required|integer',
-        //     'data.*.items.*.technology'   => 'required|string|max:255',
-        //     'data.*.items.*.consistency'   => 'required|decimal:0,2',
-        //     'data.*.items.*.good_sample'   => 'required|decimal:0,2',
-        //     'data.*.items.*.bad_sample'   => 'required|decimal:0,2',
-        // ]);
+        $validated = $request->validate([
+            'data.*.aggregate_date' => 'required|date_format:Y-m-d',
+            'data.*.items.*.provider'       => 'required|string|max:255',
+            'data.*.items.*.sample_count'   => 'required|integer',
+            'data.*.items.*.technology'   => 'required|string|max:255',
+            'data.*.items.*.consistency'   => 'required|numeric',
+            'data.*.items.*.good_sample'   => 'required|numeric',
+            'data.*.items.*.bad_sample'   => 'required|numeric',
+        ]);
 
-        // echo `${$validated}`;
+        $flattenData = [];
+
+        foreach($validated as $dateGroup) {
+            foreach($dateGroup as $row) {
+                foreach($row['items'] as $item) {
+                    $flattenData[] = [
+                        'aggregate_date' => $row['aggregate_date'],
+                        'provider' => $item['provider'],
+                        'sample_count' => $item['sample_count'],
+                        'technology' => $item['technology'],
+                        'consistency' => $item['consistency'],
+                        'good_sample' => $item['good_sample'],
+                        'bad_sample' => $item['bad_sample'],
+                    ];
+                }
+            }
+        }
+
+        AggregateData::upsert($flattenData, 
+            ['aggregate_date', 'technology', 'provider'],
+            ['consistency','good_sample','bad_sample', 'sample_count'],
+        );
+
+        return response()->json([
+            "status" => 200,
+        ]);
     }
 
     /**
@@ -70,5 +98,27 @@ class AggregateDataController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+
+    public function getUpdates(Request $request) {
+        $validated = $request->validate([
+            'date' => 'nullable|date'
+        ]);
+
+        $date = $validated['date'] ?? null;
+
+        $query = AggregateData::query();
+
+        if(!empty($date))
+            $query->where('updated_at', '>', $date);
+
+        $data = $query->orderBy('updated_at', 'asc')->get();
+        $latestUpdate = AggregateData::max('updated_at');
+
+        return response()->json([
+            'success' => 200,
+            'data' => $data,
+            'latestDate' => $latestUpdate
+        ]);
     }
 }

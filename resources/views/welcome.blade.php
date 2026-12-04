@@ -84,23 +84,26 @@
 </body>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    const graphBtn = document.querySelector('.graphsSection')
-    graphBtn.addEventListener('click', idk)
+    document.addEventListener("DOMContentLoaded", pageInit)
 
-    const testing = {
-        date: '2026-11-15',
-        items: {
-            provider: 'globe',
-            sample_count: 1000,
-            technology: 'lte',
-            consistency: 29.32,
-            good_sample: 21.234,
-            bad_sample: 12.3242
+    async function pageInit() {
+        const lastDbUpdate = @json($lastDbUpdate);
+        const idbLastUpdate = await getLocalLastUpdate();
+
+        if(lastDbUpdate === idbLastUpdate){
+            console.log('matched')
+            return
         }
+
+        console.log('im here')
+        let newUpdates = await getNewUpdateFromDB(idbLastUpdate)
+        
+        console.log(newUpdates)
+        dropAreaInit()
     }
 
-    async function idk() {
-        const response = await fetch('/data/store', {
+    async function getNewUpdateFromDB(date) {
+        const response = await fetch('/get/updates', {
             method: 'POST',
 
             headers: {
@@ -108,15 +111,33 @@
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             },
+
             body: JSON.stringify({
-                data: testing
+                lastUpdate: date
             })
         })
 
-        const resultTest = await response.json()
-
-        console.log(resultTest)
+        return await response.json()
     }
+
+    // async function updateDatabase() {
+    //     const response = await fetch('/data/store', {
+    //         method: 'POST',
+
+    //         headers: {
+    //             'Content-Type': 'application/json',
+    //             'Accept': 'application/json',
+    //             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+    //         },
+    //         body: JSON.stringify({
+    //             data: groupByAggregateDateAsArray(rows)
+    //         })
+    //     })
+
+    //     const resultTest = await response.json()
+
+    //     console.log(resultTest)
+    // }
 
 
     rows = []
@@ -171,9 +192,6 @@
         dropArea.addEventListener('drop', handleDrop)
     }
 
-    document.addEventListener("DOMContentLoaded", dropAreaInit)
-
-
     const handleDrop = async (e) => {
         const dt = e.dataTransfer
         const files = dt.files
@@ -206,6 +224,8 @@
         updateSampleGraph()
         updateConsistencyGraph()
         updateConsCompGraph()
+
+        console.log(rows)
     }
 
     function parseCSVLine(line) {
@@ -353,5 +373,6 @@
 @vite(['resources/js/badAndGoodSample.js'])
 @vite(['resources/js/consistency.js'])
 @vite(['resources/js/consistencyComparison.js'])
+@vite(['resources/js/indexdb.js'])
 
 </html>
