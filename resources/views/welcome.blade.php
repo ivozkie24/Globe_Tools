@@ -84,13 +84,15 @@
         const idbLastUpdate = getLastUpdate();
 
         if(lastDbUpdate === idbLastUpdate){
-            console.log('matched')
+            console.log("Matched")
+            dropAreaInit()
             return
         }
 
         const newUpdates = await getNewUpdateFromDB(idbLastUpdate)
-        const test = await storeAggregateData(newUpdates.data)
-        setLastUpdate(newUpdates.latestDate)
+        console.log(newUpdates)
+        if(storeAggregateData(newUpdates.data))
+            setLastUpdate(newUpdates.latestDate)
 
         dropAreaInit()
     }
@@ -107,6 +109,23 @@
 
             body: JSON.stringify({
                 lastUpdate: date
+            })
+        })
+
+        return await response.json()
+    }
+
+    async function uploadNewDatesToDB(data) {
+        const response = await fetch('/upload/aggregate_data', {
+            method: "POST",
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"').content,
+            },
+
+            body: JSON.stringify({
+                data: data
             })
         })
 
@@ -175,11 +194,27 @@
         unFilteredRows.shift();
         rows = await removeUnnecessaryData(unFilteredRows);
 
-        const groupedByDate = groupByAggregateDateAsArray(rows)
-        
-        updateSampleGraph()
-        updateConsistencyGraph()
-        updateConsCompGraph()
+        const groupedByDate = await groupByAggregateDateAsArray(rows);
+        const allDates = groupedByDate.map((e) => e.aggregate_date);
+        const missingDates = await getMissingDates(allDates);
+
+        const missingDateSet = new Set(missingDates);
+        const preparedData = groupedByDate.filter((el) =>
+            missingDateSet.has(el.aggregate_date)
+        );
+
+        const result = await uploadNewDatesToDB(preparedData)
+
+        if(result.status != 200) {
+            console.log("Error Looks like The server got issue saving the data")
+        }
+
+        await storeAggregateData(result.data)
+        setLastUpdate(result.latestUpdate)
+
+        // updateSampleGraph()
+        // updateConsistencyGraph()
+        // updateConsCompGraph()
     }
 
     async function removeUnnecessaryData(text) {

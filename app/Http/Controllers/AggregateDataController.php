@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AggregateData;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class AggregateDataController extends Controller
 {
@@ -58,13 +59,28 @@ class AggregateDataController extends Controller
             }
         }
 
-        AggregateData::upsert($flattenData, 
+        AggregateData::upsert(
+            $flattenData,
             ['aggregate_date', 'technology', 'provider'],
-            ['consistency','good_sample','bad_sample', 'sample_count'],
+            ['consistency', 'good_sample', 'bad_sample', 'sample_count']
         );
+
+        $storedData = AggregateData::where(function ($query) use ($flattenData) {
+            foreach ($flattenData as $row) {
+                $query->orWhere(function ($q) use ($row) {
+                    $q->where('aggregate_date', $row['aggregate_date'])
+                    ->where('technology', $row['technology'])
+                    ->where('provider', $row['provider']);
+                });
+            }
+        })->get();
+
+        $latestUpdate = AggregateData::max('updated_at');
 
         return response()->json([
             "status" => 200,
+            "latestUpdate" => $latestUpdate,
+            "data" => $storedData
         ]);
     }
 
@@ -113,6 +129,12 @@ class AggregateDataController extends Controller
             $query->where('updated_at', '>', $date);
 
         $data = $query->orderBy('updated_at', 'asc')->get();
+        $data = $data->map(function ($el) {
+            $item = $el->toArray();
+            $item['aggregate_date'] = $el->aggregate_date?->format('Y-m-d');
+            return $item;
+        });
+        
         $latestUpdate = AggregateData::max('updated_at');
 
         return response()->json([

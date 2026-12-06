@@ -22,7 +22,7 @@ window.getLastUpdate = function () {
 window.storeAggregateData = async function (data) {
     const records = Array.isArray(data) ? data : [data];
     if (records.length === 0) {
-        return true;
+        return false;
     }
 
     await db.aggregate_data.bulkPut(records);
@@ -41,12 +41,14 @@ window.getMissingDates = async function (dates) {
     }
 
     const existingRows = await db.aggregate_data
-        .where("date")
+        .where("aggregate_date")
         .anyOf(uniqueDates)
         .toArray();
 
-    const existingDateSet = new Set(existingRows.map((row) => row.date));
+    const existingDateSet = new Set(
+        existingRows.map((row) => row.aggregate_date)
+    );
 
-    // Returns only the dates from the input array that do not exist in IndexedDB yet
+    // Returns only dates from the input array that do not exist in IndexedDB yet
     return uniqueDates.filter((date) => !existingDateSet.has(date));
 };
