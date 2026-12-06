@@ -1,43 +1,52 @@
-const request = window.indexedDB.open('aggregateDb', 1)
+import Dexie from "dexie";
 
-request.onupgradeneeded = (event) => {
-    const db = event.target.result;
-    db.createObjectStore("aggregate_data", {
-        keyPath: "id"
-    })
-}
+const db = new Dexie("aggregateDb");
 
-request.onsuccess = (event) => {
-    window.aggregateDB = event.target.result;
-}
+db.version(1).stores({
+    aggregate_data: "id, aggregate_date" 
+});
 
-window.setLastUpdate = function(date) {
-    window.localStorage.setItem('indexDBLastUpdate', date)
-    return true
-}
+// Optional: expose if other scripts check it
+window.aggregateDB = db;
 
-window.getLastUpdate = function() {
-    return window.localStorage.getItem('indexDBLastUpdate') ?? null
-}
-
-window.storeAggregateData = function (data) {
-    return new Promise((resolve, reject) => {
-        if (!window.aggregateDB) {
-            reject(new Error("aggregateDB is not initialized yet."));
-            return;
-        }
-
-        const transaction = window.aggregateDB.transaction(["aggregate_data"], "readwrite");
-        const objectStore = transaction.objectStore("aggregate_data");
-
-        const records = Array.isArray(data) ? data : [data];
-        for (const item of records) {
-            objectStore.put(item);
-        }
-
-        transaction.oncomplete = () => resolve(true);
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error || new Error("Transaction aborted."));
-    });
+window.setLastUpdate = function (date) {
+    const value = date instanceof Date ? date.toISOString() : String(date);
+    window.localStorage.setItem("indexDBLastUpdate", value);
+    return true;
 };
 
+window.getLastUpdate = function () {
+    return window.localStorage.getItem("indexDBLastUpdate") ?? null;
+};
+
+window.storeAggregateData = async function (data) {
+    const records = Array.isArray(data) ? data : [data];
+    if (records.length === 0) {
+        return true;
+    }
+
+    await db.aggregate_data.bulkPut(records);
+    return true;
+};
+
+window.getMissingDates = async function (dates) {
+    if (!Array.isArray(dates) || dates.length === 0) {
+        return [];
+    }
+
+    // Normalize/deduplicate input dates (expects "YY-MM-DD", e.g. "26-11-18")
+    const uniqueDates = [...new Set(dates.filter(Boolean))];
+    if (uniqueDates.length === 0) {
+        return [];
+    }
+
+    const existingRows = await db.aggregate_data
+        .where("date")
+        .anyOf(uniqueDates)
+        .toArray();
+
+    const existingDateSet = new Set(existingRows.map((row) => row.date));
+
+    // Returns only the dates from the input array that do not exist in IndexedDB yet
+    return uniqueDates.filter((date) => !existingDateSet.has(date));
+};

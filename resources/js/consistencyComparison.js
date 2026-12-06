@@ -20,6 +20,9 @@ window.updateConsCompGraph = function() {
   const selectedData = groupedByDate.find((el) => el.aggregate_date == selectedDate)
   const lastWeekData = groupedByDate.find((el) => el.aggregate_date == lastWeekDate)
   
+  if(!lastWeekData)
+    return
+
   const lteData = selectedData.items.filter((el) => el.technology === "lte").map((el) => el.consistency)
   const nrData = selectedData.items.filter((el) => el.technology == "5g").map((el) => el.consistency)
   const cellular = selectedData.items.filter((el) => el.technology == "cellular").map((el) => el.consistency)
@@ -72,26 +75,23 @@ function createGraph(index, title, selectedDate, lastWeekDate, cellular, oldCell
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
       scales: {
         y: {
           beginAtZero: true,
         },
       },
       plugins: {
-      title: {
-        display: true,
-        text: title,
-        align: "center",
-        font: {
-          size: 16,
-          weight: "bold",
-        },
-        padding: {
-          top: 4,
-          bottom: 12,
+        title: {
+          display: true,
+          text: title,
+          align: "center",
+          font: {
+            size: 16,
+            weight: "bold",
+          },
         },
       },
-    },
     },
   });
 }

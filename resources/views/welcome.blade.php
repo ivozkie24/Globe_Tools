@@ -11,18 +11,20 @@
 </head>
 
 <body>
-    <section class="dropDownSection">
-        <h1>CS MONITORING TOOL</h1>
-        <h4>Convert your csv file into graphs <span class="highlightSpan">INSTANTLY!<span></h4>
+    <nav class="sideNav wrappers">
+        <h4>Globe Tools</h4>
+        <label for="">Add new Data</label>
         <div class="dropDownArea">
             <img class="dropDownImage" src="{{ asset('images/icons/document.png') }}" alt="">
-            <h4>Drop Your Daily CS Score Here!!!</h4>
+            <h6>Drop Your Daily CS Score Here!!!</h6>
             <p>Accepts .csv file</p>
         </div>
-    </section>
-    <section class="graphsSection">
-        <div>
-            <h4>Good And Bad Samples</h4>
+    </nav>
+    <div class="graph1Wrapper wrappers graphWrappers">
+        <h5>Good And Bad Samples</h5>
+        <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+        <canvas class="sampleGraph graph"></canvas>
+        <div class="filterModal">
             <input class="samplesStartDateInput" type="date">
             <input class="samplesEndDateInput" type="date">
             <select class="sampleNetworkSelect">
@@ -38,16 +40,13 @@
                 <option value="cellular">cellular</option>
             </select>
         </div>
-        <div class="sampleGraphContainer">
-            <canvas class="sampleGraph"></canvas>
-        </div>
-    </section>
-    <section class="consistencyGraphs">
-        <div class="consistencyGraphContainer">
-            <canvas class="consistencyGraph"></canvas>
-        </div>
-        <div>
-            <h4>Consistency Scores</h4>
+    </div>
+    <div class="graph2Wrapper wrappers graphWrappers">
+        <h5>Consistency Scores</h5>
+        <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+        <canvas class="consistencyGraph graph"></canvas>
+
+        <div class="filterModal">
             <input class="consistencyStartDateInput" type="date">
             <input class="consistencyEndDateInput" type="date">
             <select class="consistencyTechSelect">
@@ -57,30 +56,24 @@
                 <option value="cellular">cellular</option>
             </select>
         </div>
-    </section>
-    <section class="consistencyComparisonSection">
-        <div>
-            <h4>Consistency Comparison</h4>
+    </div>
+    <div class="graph345Wrapper graphWrappers">
+        <h5>Last Week Consistency Comparison</h5>
+        <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+        <div class="graph3Wrapper">
+            <canvas class="graph consCompGraph"></canvas>
+        </div>
+        <div class="graph4Wrapper">
+            <canvas class=" graph consCompGraph"></canvas>
+        </div>
+        <div class="graph5Wrapper">
+            <canvas class="graph consCompGraph"></canvas>
+        </div>
+
+        <div class="filterModal">
             <input class="consCompDateInput" type="date">
         </div>
-        <div class="consComGraphContainer">
-            <div class="consComCard">
-                <h5>Smart</h5>
-                <p>Increased by 25%</p>
-                <canvas class="consCompGraph"></canvas>
-            </div>
-            <div class="consComCard">
-                <h5>Smart</h5>
-                <p>Increased by 25%</p>
-                <canvas class="consCompGraph"></canvas>
-            </div>
-            <div class="consComCard">
-                <h5>Smart</h5>
-                <p>Increased by 25%</p>
-                <canvas class="consCompGraph"></canvas>
-            </div>
-        </div>
-    </section>
+    </div>
 </body>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
@@ -119,26 +112,6 @@
 
         return await response.json()
     }
-
-    // async function updateDatabase() {
-    //     const response = await fetch('/data/store', {
-    //         method: 'POST',
-
-    //         headers: {
-    //             'Content-Type': 'application/json',
-    //             'Accept': 'application/json',
-    //             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-    //         },
-    //         body: JSON.stringify({
-    //             data: groupByAggregateDateAsArray(rows)
-    //         })
-    //     })
-
-    //     const resultTest = await response.json()
-
-    //     console.log(resultTest)
-    // }
-
 
     rows = []
     const MONTH_MAP = {
@@ -197,15 +170,20 @@
         const files = dt.files
         const file = await files[0]
         const rawText = await file.text()
-        const unFilteredRows = rawText
-            .trim()
-            .split(/\r?\n/)
-            .filter((line) => line.trim() !== "")
-            .map(parseCSVLine);
 
+        const unFilteredRows = await removeUnnecessaryChar(rawText)
         unFilteredRows.shift();
+        rows = await removeUnnecessaryData(unFilteredRows);
 
-        unFilteredRows.filter((row) => row[9] !== "").forEach((row) => {
+        const groupedByDate = groupByAggregateDateAsArray(rows)
+        
+        updateSampleGraph()
+        updateConsistencyGraph()
+        updateConsCompGraph()
+    }
+
+    async function removeUnnecessaryData(text) {
+        data = await text.filter((row) => row[9] !== "").map((row) => {
             const goodSample = (row[4] * row[9]) / 100;
             const badSample = row[4] - goodSample;
 
@@ -218,14 +196,19 @@
                 good_sample: goodSample,
                 bad_sample: badSample,
             }
-            rows.push(rowData)
+            return rowData
         })
 
-        updateSampleGraph()
-        updateConsistencyGraph()
-        updateConsCompGraph()
+        return data
+    } 
 
-        console.log(rows)
+    async function removeUnnecessaryChar(text) {
+        const data = await text
+            .trim()
+            .split(/\r?\n/)
+            .filter((line) => line.trim() !== "")
+            .map(parseCSVLine);
+        return data
     }
 
     function parseCSVLine(line) {

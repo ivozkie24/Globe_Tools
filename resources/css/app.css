@@ -65,9 +65,15 @@
 }
 
 * {
-    pad: 0;
+    padding: 0;
     margin: 0;
     box-sizing: border-box;
+}
+
+html {
+    font-size: 100%;
+    height: 100dvh;
+    width: 100dvw;
 }
 
 body {
@@ -76,24 +82,26 @@ body {
   color: var(--text-950);
   height: 100%;
   width: 100%;
-  background-color: var(--background-50);
-  padding: 24px;
+  background-color: var(--background-100);
+
+  display: grid;
+  grid-template-columns: 0.5fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+
+  gap: 8px;
+  padding: 8px;
 }
 
 body::-webkit-scrollbar {
     display: none;
 }
 
-h1, h2, h3, h4, h5 {
+h1, h2, h3, h4, h5, button {
   font-family: 'Lexend Deca';
   font-weight: 700;
+  display: flex;
+  align-items: center;
 }
-
-html {
-    font-size: 100%;
-    height: 100dvh;
-    width: 100dvw;
-} /* 16px */
 
 h1 {font-size: 4.210rem; /* 67.36px */}
 
@@ -107,114 +115,119 @@ h5 {font-size: 1.333rem; /* 21.28px */}
 
 small {font-size: 0.750rem; /* 12px */}
 
-.dropDownSection {
-    height: 60%;
+.wrappers {
+    height: 100%;
     width: 100%;
+    border-radius: 20px;
+    padding: 8px;
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
+    background-color: var(--background-50);
+}
+
+.sideNav {
+    grid-row: 1/3;
+}
+
+.graphWrappers{
+    grid-column: 2/2;
+    display: grid;
+
+    grid-template-columns: 1fr 0.3fr;
+    grid-template-rows: 0.1fr 1fr;
+
+    gap: 4px;
+}
+
+.graph2Wrapper{
+    grid-column: 3/3;
+}
+
+.graph345Wrapper{
+    grid-row: 2/2;
+    grid-column: 2/4;
+    background-color: var(--background-50);
+    padding: 8px;
+    height: 100%;
+    width: 100%;
+    position: relative;
+
+    display: grid;
+    border-radius: 25px;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 4px;
+}
+
+.graph345Wrapper h5 {
+    grid-column: 1/3;
+}
+
+.graph3Wrapper, .graph4Wrapper, .graph5Wrapper {
+    height: 100%;
+    width: 100%;
+    background-color: red;
 }
 
 .dropDownArea {
-    height: 300px;
-    width: 600px;
-    background-color: var(--secondary-200);
-    overflow: hidden;
-    margin-top: 64px;
+    width: 100%;
+    aspect-ratio: 1/0.5;
+    background-color: var(--accent-100);
 
     display: flex;
-    align-items: center;
-    justify-content:center;
     flex-direction: column;
-    gap: 12px;
-
-    border: dashed 8px var(--accent-800);
-    border-radius: 20px;
-    transition: 200ms;
-}
-
-.dragOver {
-    border: dashed 8px var(--accent-600) !important;
-}
-
-.dropDownImage {
-    height: 30%;
-}
-
-.highlightSpan {
-    color: var(--accent-300);
-}
-
-.graphsSection {
-    height: 100dvh;
-    width: 100dvw;
-    display: grid;
     place-items: center;
-    grid-template-columns: 1fr 2fr;
-}
+    justify-content: center;
+    gap: 4px;
+    border-radius: inherit;
 
-.sampleGraphContainer {
-    height: 70%;
-    width: 80%;
-    display: grid;
-    place-items: center;
+    border: dashed 2px var(--accent-200);
 }
 
 .sampleGraph {
-    height: 60%;
-    width: 80%;
-    background-color: var(--accent-200);
-}
-
-.consistencyGraphs {
-    height: 100dvh;
-    width: 100dvw;
-    display: grid;
-    place-items: center;
-    grid-template-columns: 2fr 1fr;
-}
-
-.consistencyGraphContainer {
-    height: 100%;
-    width: 100%;
-    display: grid;
-    place-items: center;
+    grid-column: 1/3;
 }
 
 .consistencyGraph {
-    height: 60%;
-    width: 80%;
-    background-color: var(--accent-200);
+    grid-column: 1/3;
 }
 
-.consistencyComparisonSection {
+.dropDownImage {
+    width: 20%;
+    object-fit: contain;
+}
+
+.filterModal {
+    display: none;
+}
+
+.graph {
     height: 100%;
     width: 100%;
+    background-color: var(--background-50);
 
-    display: grid;
-    grid-template-rows: 1fr 3fr;
+    border-radius: inherit;
 }
 
-.consComGraphContainer {
+.filterBtn {
+    background-color: var(--accent-500);
+    outline: none;
+    border: none;
+    border-radius: 8px;
+    color: var(--text-100);
+
     height: 100%;
-    width: 100%;
+    aspect-ratio: 1/0.3;
 
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    padding: 24px;
-    gap: 12px;
-    place-items: center;
+    place-self: end;
+
+    display: flex;
+    place-content: center;
+    justify-content: center;
+    gap: 4px;
+    flex-wrap: wrap;
 }
 
-.consComCard {
-    height: 100%;
-    width: 100%;
-}
-
-.consCompGraph {
-    height: 50%;
-    width: 100%;
-    background-color: var(--accent-200);
+.filterBtn img{
+    height: 1rem;
+    width: auto;
 }
