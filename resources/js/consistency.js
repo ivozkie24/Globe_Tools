@@ -1,30 +1,31 @@
 const conStartDateInput = document.querySelector('.consistencyStartDateInput')
 const conEndDateInput = document.querySelector('.consistencyEndDateInput')
-const conNetworkSelect = document.querySelector('.consistencyNetworkSelect')
 const conTechSelect = document.querySelector('.consistencyTechSelect')
 let consistencyGraphs
 
-conStartDateInput.addEventListener('change', updateGraph)
-conEndDateInput.addEventListener('change', updateGraph)
-conNetworkSelect.addEventListener('change', updateGraph)
-conTechSelect.addEventListener('change', updateGraph)
+conStartDateInput.value = '2026-11-01'
+conEndDateInput.value = '2026-11-07'
+conTechSelect.value = 'lte'
 
-function updateGraph() {
+conStartDateInput.addEventListener('change', (event) => updateConsistencyGraph())
+conEndDateInput.addEventListener('change', (event) => updateConsistencyGraph())
+conTechSelect.addEventListener('change', (event) => updateConsistencyGraph())
+
+window.updateConsistencyGraph = function() {
     const startDate = conStartDateInput.value
     const endDate = conEndDateInput.value
-    const network = conNetworkSelect.value
     const tech = conTechSelect.value
 
-    if(!startDate || !endDate || !network || !tech)
+    if(!startDate || !endDate || !tech)
         return
 
     const filteredStartDate = formatDate(startDate);    
     const filteredEndDate = formatDate(endDate); 
     
-    filterConsistency(filteredStartDate, filteredEndDate, network, tech)
+    filterConsistency(filteredStartDate, filteredEndDate, tech)
 }
 
-function filterConsistency(startDate, endDate, network, tech) {
+function filterConsistency(startDate, endDate, tech) {
     const groupedByDate = groupByAggregateDateAsArray(rows);
 
     const start = groupedByDate.findIndex((el) => el.aggregate_date == startDate)
@@ -48,11 +49,15 @@ function filterConsistency(startDate, endDate, network, tech) {
     });
 
     const dates = filteredData.map((el) => el.aggregate_date)
-    const values = filteredData.map((el) => {return el.items.map((item) => item.consistency)})
-    console.log(values)
+    const consistencies = filteredData.map((el) => {return el.items.map((item) => item.consistency)})
+    const smart = consistencies.map((el) => el[0])
+    const globe = consistencies.map((el) => el[1])
+    const dito = consistencies.map((el) => el[2])
+
+    renderConsistencyGraphs(dates, globe, smart, dito)
 }
 
-function renderConsistencyGraphs(labels, goodSamples, badSamples) {
+function renderConsistencyGraphs(labels, globe, smart, dito) {
     const ctx = document.querySelector(".consistencyGraph");
 
     if(consistencyGraphs) {
@@ -63,18 +68,24 @@ function renderConsistencyGraphs(labels, goodSamples, badSamples) {
         type: 'bar',
         data: {
             labels: labels,
-            datasets: [{
-                    label: 'Bad Samples',
-                    data: badSamples,
-                    borderwidth: 1,
-                    yAxisID: "y",
+            datasets: [
+                {
+                    type: 'line',
+                    label: 'Globe',
+                    data: globe,
+                    tension: 0.1,
                 },
                 {
                     type: 'line',
-                    label: 'Good Samples',
-                    data: goodSamples,
-                    tension: 0.2,
-                    yAxisID: "y1",
+                    label: 'Smart',
+                    data: smart,
+                    tension: 0.1,
+                },
+                {
+                    type: 'line',
+                    label: 'DITO',
+                    data: dito,
+                    tension: 0.1,
                 }
             ],
         },
@@ -82,7 +93,7 @@ function renderConsistencyGraphs(labels, goodSamples, badSamples) {
             responsive: true,
             scales: {
                 y: {
-                    beginAtZero: true
+                    beginAtZero: false
                 }
             }
         }
