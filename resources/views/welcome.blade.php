@@ -75,6 +75,12 @@
         </div>
     </div>
 </body>
+
+@vite(['resources/js/indexdb.js'])
+@vite(['resources/js/badAndGoodSample.js'])
+@vite(['resources/js/consistency.js'])
+@vite(['resources/js/consistencyComparison.js'])
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", pageInit)
@@ -83,18 +89,18 @@
         const lastDbUpdate = @json($lastDbUpdate);
         const idbLastUpdate = getLastUpdate();
 
-        if(lastDbUpdate === idbLastUpdate){
-            console.log("Matched")
-            dropAreaInit()
-            return
+        if(lastDbUpdate != idbLastUpdate){
+            const newUpdates = await getNewUpdateFromDB(idbLastUpdate)
+            if(storeAggregateData(newUpdates.data))
+                setLastUpdate(newUpdates.latestDate)
         }
 
-        const newUpdates = await getNewUpdateFromDB(idbLastUpdate)
-        console.log(newUpdates)
-        if(storeAggregateData(newUpdates.data))
-            setLastUpdate(newUpdates.latestDate)
-
         dropAreaInit()
+        setTimeout(function() {
+            updateSampleGraph()
+            updateConsistencyGraph()
+            updateConsCompGraph()
+        }, 100)
     }
 
     async function getNewUpdateFromDB(date) {
@@ -211,10 +217,6 @@
 
         await storeAggregateData(result.data)
         setLastUpdate(result.latestUpdate)
-
-        // updateSampleGraph()
-        // updateConsistencyGraph()
-        // updateConsCompGraph()
     }
 
     async function removeUnnecessaryData(text) {
@@ -388,9 +390,4 @@
         return Array.from(map.values());
     };
 </script>
-@vite(['resources/js/badAndGoodSample.js'])
-@vite(['resources/js/consistency.js'])
-@vite(['resources/js/consistencyComparison.js'])
-@vite(['resources/js/indexdb.js'])
-
 </html>

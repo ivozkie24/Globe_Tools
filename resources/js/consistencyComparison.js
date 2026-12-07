@@ -2,11 +2,11 @@ const dateInput = document.querySelector('.consCompDateInput')
 const graphsContainer = document.querySelectorAll('.consCompGraph')
 let graphs = []
 
-dateInput.value = '2026-11-15'
+dateInput.value = await getNewestAggregateDate()
 
 dateInput.addEventListener('change', (event) => updateConsCompGraph())
 
-window.updateConsCompGraph = function() {
+window.updateConsCompGraph = async function() {
   const inputDate = dateInput.value
 
   if(!inputDate)
@@ -14,22 +14,17 @@ window.updateConsCompGraph = function() {
 
   const selectedDate = formatDate(inputDate)
   const lastWeekDate = getLastWeekSameDay(selectedDate)
-  const groupedByDate = groupByAggregateDateAsArray(rows);
 
+  const selectedData = await window.getAggregateByDate(selectedDate);
+  const lastWeekData = await window.getAggregateByDate(lastWeekDate);
 
-  const selectedData = groupedByDate.find((el) => el.aggregate_date == selectedDate)
-  const lastWeekData = groupedByDate.find((el) => el.aggregate_date == lastWeekDate)
+  const lteData = selectedData.filter((el) => el.technology === "lte").map((el) => el.consistency)
+  const nrData = selectedData.filter((el) => el.technology == "5g").map((el) => el.consistency)
+  const cellular = selectedData.filter((el) => el.technology == "cellular").map((el) => el.consistency)
   
-  if(!lastWeekData)
-    return
-
-  const lteData = selectedData.items.filter((el) => el.technology === "lte").map((el) => el.consistency)
-  const nrData = selectedData.items.filter((el) => el.technology == "5g").map((el) => el.consistency)
-  const cellular = selectedData.items.filter((el) => el.technology == "cellular").map((el) => el.consistency)
-  
-  const oldLteData = lastWeekData.items.filter((el) => el.technology === "lte").map((el) => el.consistency)
-  const oldNrData = lastWeekData.items.filter((el) => el.technology === "5g").map((el) => el.consistency)
-  const oldCellularData = lastWeekData.items.filter((el) => el.technology === "cellular").map((el) => el.consistency)
+  const oldLteData = lastWeekData.filter((el) => el.technology === "lte").map((el) => el.consistency)
+  const oldNrData = lastWeekData.filter((el) => el.technology === "5g").map((el) => el.consistency)
+  const oldCellularData = lastWeekData.filter((el) => el.technology === "cellular").map((el) => el.consistency)
 
   createGraph(0, 'Cellular', selectedDate, lastWeekDate, cellular, oldCellularData)
   createGraph(1, 'lte', selectedDate, lastWeekDate, nrData, oldNrData)

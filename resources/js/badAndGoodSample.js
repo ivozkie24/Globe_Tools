@@ -3,8 +3,9 @@ const samplesEndDateInput = document.querySelector('.samplesEndDateInput')
 const sampleTechSelect = document.querySelector('.sampleTechSelect')
 const sampleNetworkSelect = document.querySelector('.sampleNetworkSelect')
 
-samplesStartDateInput.value = '2026-11-01'
-samplesEndDateInput.value = '2026-11-07'
+
+samplesStartDateInput.value = await getOldestAggregateDate()
+samplesEndDateInput.value = await getNewestAggregateDate()
 sampleTechSelect.value = 'lte'
 sampleNetworkSelect.value = 'Globe'
 
@@ -38,12 +39,14 @@ window.updateSampleGraph = function() {
     calcGoodAndBad(startDate, endDate, network, tech)
 }
 
-function calcGoodAndBad(startDate, endDate, network, tech) {
+async function calcGoodAndBad(startDate, endDate, network, tech) {
 
     const provider = network.toLowerCase();
     const technology = tech.toLowerCase();
 
-    const groupedByDate = groupByAggregateDateAsArray(rows);
+    const collectedData = await getAggregateDateRange(startDate, endDate)
+
+    const groupedByDate = groupByAggregateDateAsArray(collectedData);
 
     const indexOfStartDate = groupedByDate.findIndex((el) => el.aggregate_date == startDate)
     const indexOfEndDate = groupedByDate.findIndex((el) => el.aggregate_date == endDate)

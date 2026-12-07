@@ -3,8 +3,8 @@ const conEndDateInput = document.querySelector('.consistencyEndDateInput')
 const conTechSelect = document.querySelector('.consistencyTechSelect')
 let consistencyGraphs
 
-conStartDateInput.value = '2026-11-01'
-conEndDateInput.value = '2026-11-07'
+conStartDateInput.value = await getOldestAggregateDate()
+conEndDateInput.value = await getNewestAggregateDate()
 conTechSelect.value = 'lte'
 
 conStartDateInput.addEventListener('change', (event) => updateConsistencyGraph())
@@ -25,8 +25,10 @@ window.updateConsistencyGraph = function() {
     filterConsistency(filteredStartDate, filteredEndDate, tech)
 }
 
-function filterConsistency(startDate, endDate, tech) {
-    const groupedByDate = groupByAggregateDateAsArray(rows);
+async function filterConsistency(startDate, endDate, tech) {
+    const dataRange = await getAggregateDateRange(startDate, endDate);
+
+    const groupedByDate = groupByAggregateDateAsArray(dataRange);
 
     const start = groupedByDate.findIndex((el) => el.aggregate_date == startDate)
     const end = groupedByDate.findIndex((el) => el.aggregate_date == endDate)
