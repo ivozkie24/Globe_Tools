@@ -231,3 +231,33 @@ small {font-size: 0.750rem; /* 12px */}
     height: 1rem;
     width: auto;
 }
+
+.filterContainer {
+    height: 100%;
+    width: 100%;
+    position: relative;
+}
+
+.openFilter {
+    display: flex;
+    position: absolute;
+    height: auto;
+    width: auto;
+    padding: 12px;
+    background-color: var(--background-50);
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 1px 1px 2px gray;
+    border-radius: 20px;
+    z-index: 2;
+}
+
+.consistencyFilterWrapper {
+    right: 0;
+    top: calc(100% + 10px);
+}
+
+.consCompWrapper {
+    right: 0%;
+    top: calc(100% + 5px);   
+}

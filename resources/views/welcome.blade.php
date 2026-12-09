@@ -22,44 +22,74 @@
     </nav>
     <div class="graph1Wrapper wrappers graphWrappers">
         <h5>Good And Bad Samples</h5>
-        <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
-        <canvas class="sampleGraph graph"></canvas>
-        <div class="filterModal">
-            <input class="samplesStartDateInput" type="date">
-            <input class="samplesEndDateInput" type="date">
-            <select class="sampleNetworkSelect">
-                <option value="" disabled selected>Select Network</option>
-                <option value="Globe">Globe</option>
-                <option value="Smart">Smart</option>
-                <option value="DITO">DITO</option>
-            </select>
-            <select class="sampleTechSelect">
-                <option value="" disabled selected>Select Tech Type</option>
-                <option value="lte">lte</option>
-                <option value="5g">5g</option>
-                <option value="cellular">cellular</option>
-            </select>
+        <div class="filterContainer">
+            <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+            <div class="filterModal">
+                <div>
+                    <label for="samplesStartDateInput">Start Date</label>
+                    <input class="samplesStartDateInput" id="samplesStartDateInput" type="date">
+                </div>
+                <div>
+                    <label for="samplesEndDateInput">End Date</label>
+                    <input class="samplesEndDateInput" id="samplesEndDateInput" type="date">
+                </div>
+                <div>
+                    <label for="sampleNetworkSelect">Network</label>
+                    <select class="sampleNetworkSelect" id="sampleNetworkSelect">
+                        <option value="" disabled selected>Select Network</option>
+                        <option value="Globe">Globe</option>
+                        <option value="Smart">Smart</option>
+                        <option value="DITO">DITO</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="sampleTechSelect">Technology</label>
+                    <select class="sampleTechSelect" id="sampleTechSelect">
+                        <option value="" disabled selected>Select Tech Type</option>
+                        <option value="lte">lte</option>
+                        <option value="5g">5g</option>
+                        <option value="cellular">cellular</option>
+                    </select>
+                </div>
+            </div>
         </div>
+        <canvas class="sampleGraph graph"></canvas>
     </div>
     <div class="graph2Wrapper wrappers graphWrappers">
         <h5>Consistency Scores</h5>
-        <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
-        <canvas class="consistencyGraph graph"></canvas>
-
-        <div class="filterModal">
-            <input class="consistencyStartDateInput" type="date">
-            <input class="consistencyEndDateInput" type="date">
-            <select class="consistencyTechSelect">
-                <option value="" disabled selected>Select Tech Type</option>
-                <option value="lte">lte</option>
-                <option value="5g">5g</option>
-                <option value="cellular">cellular</option>
-            </select>
+        <div class="filterContainer">
+            <button class="filterBtn consistencyFilterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+            <div class="filterModal consistencyFilterWrapper">
+                <div>
+                    <label for="consistencyStartDateInput">Start Date</label>
+                    <input class="consistencyStartDateInput" id="consistencyStartDateInput" type="date">
+                </div>
+                <div>
+                    <label for="consistencyEndDateInput">End Date</label>
+                    <input class="consistencyEndDateInput" id="consistencyEndDateInput" type="date">
+                </div>
+                <div>
+                    <label for="consistencyTechSelect">Technology</label>
+                    <select class="consistencyTechSelect" id="consistencyTechSelect">
+                        <option value="" disabled selected>Select Tech Type</option>
+                        <option value="lte">lte</option>
+                        <option value="5g">5g</option>
+                        <option value="cellular">cellular</option>
+                    </select>
+                </div>
+            </div>
         </div>
+        <canvas class="consistencyGraph graph"></canvas>
     </div>
     <div class="graph345Wrapper graphWrappers">
         <h5>Last Week Consistency Comparison</h5>
-        <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+        <div class="filterContainer">
+            <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+            <div class="filterModal consCompWrapper">
+                <label for="consCompDateInput">Date</label>
+                <input class="consCompDateInput" id="consCompDateInput" type="date">
+            </div>
+        </div>
         <div class="graph3Wrapper">
             <canvas class="graph consCompGraph"></canvas>
         </div>
@@ -68,10 +98,6 @@
         </div>
         <div class="graph5Wrapper">
             <canvas class="graph consCompGraph"></canvas>
-        </div>
-
-        <div class="filterModal">
-            <input class="consCompDateInput" type="date">
         </div>
     </div>
 </body>
@@ -101,6 +127,45 @@
             updateConsistencyGraph()
             updateConsCompGraph()
         }, 100)
+
+        filterInit()
+    }
+
+    function filterInit() {
+        const filterButtons = document.querySelectorAll('.filterBtn');
+
+        filterButtons.forEach((btn) => {
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+
+                // Finds the wrapping card/container even if the user clicks the <img> inside the button
+                const wrapper = btn.closest('.graph2Wrapper, .filterContainer');
+                const filterModal = wrapper ? wrapper.querySelector('.filterModal') : null;
+
+                if (!filterModal) {
+                    console.warn('Could not find .filterModal for button:', btn);
+                    return;
+                }
+
+                // Close other open filter modals first (optional)
+                document.querySelectorAll('.filterModal.openFilter').forEach((openModal) => {
+                    if (openModal !== filterModal) {
+                        openModal.classList.remove('openFilter');
+                    }
+                });
+
+                filterModal.classList.toggle('openFilter');
+            });
+        });
+
+        // Close all filter modals when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.filterModal') && !e.target.closest('.filterBtn')) {
+                document.querySelectorAll('.filterModal.openFilter').forEach((openModal) => {
+                    openModal.classList.remove('openFilter');
+                });
+            }
+        });
     }
 
     async function getNewUpdateFromDB(date) {

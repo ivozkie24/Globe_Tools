@@ -76,18 +76,24 @@ function renderConsistencyGraphs(labels, globe, smart, dito) {
                     label: 'Globe',
                     data: globe,
                     tension: 0.1,
+                    // backgroundColor: 'skyblue',
+                    // borderColor: 'blue'
                 },
                 {
                     type: 'line',
                     label: 'Smart',
                     data: smart,
                     tension: 0.1,
+                    // backgroundColor: 'yellowgreen',
+                    // borderColor: 'green'
                 },
                 {
                     type: 'line',
                     label: 'DITO',
                     data: dito,
                     tension: 0.1,
+                    // backgroundColor: 'pink',
+                    // borderColor: 'red'
                 }
             ],
         },
