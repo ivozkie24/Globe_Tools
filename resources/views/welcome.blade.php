@@ -27,11 +27,11 @@
             <div class="filterModal">
                 <div>
                     <label for="samplesStartDateInput">Start Date</label>
-                    <input class="samplesStartDateInput" id="samplesStartDateInput" type="date">
+                    <input class="samplesStartDateInput custom-date" id="samplesStartDateInput" type="date">
                 </div>
                 <div>
                     <label for="samplesEndDateInput">End Date</label>
-                    <input class="samplesEndDateInput" id="samplesEndDateInput" type="date">
+                    <input class="samplesEndDateInput custom-date" id="samplesEndDateInput" type="date">
                 </div>
                 <div>
                     <label for="sampleNetworkSelect">Network</label>
@@ -62,11 +62,11 @@
             <div class="filterModal consistencyFilterWrapper">
                 <div>
                     <label for="consistencyStartDateInput">Start Date</label>
-                    <input class="consistencyStartDateInput" id="consistencyStartDateInput" type="date">
+                    <input class="consistencyStartDateInput custom-date" id="consistencyStartDateInput" type="date">
                 </div>
                 <div>
                     <label for="consistencyEndDateInput">End Date</label>
-                    <input class="consistencyEndDateInput" id="consistencyEndDateInput" type="date">
+                    <input class="consistencyEndDateInput custom-date" id="consistencyEndDateInput" type="date">
                 </div>
                 <div>
                     <label for="consistencyTechSelect">Technology</label>
@@ -87,7 +87,7 @@
             <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
             <div class="filterModal consCompWrapper">
                 <label for="consCompDateInput">Date</label>
-                <input class="consCompDateInput" id="consCompDateInput" type="date">
+                <input class="consCompDateInput custom-date" id="consCompDateInput" type="date">
             </div>
         </div>
         <div class="graph3Wrapper">
@@ -100,13 +100,18 @@
             <canvas class="graph consCompGraph"></canvas>
         </div>
     </div>
+    <div class="fullScreenViewModal">
+        
+    </div>
 </body>
-
-@vite(['resources/js/indexdb.js'])
-@vite(['resources/js/badAndGoodSample.js'])
-@vite(['resources/js/consistency.js'])
-@vite(['resources/js/consistencyComparison.js'])
-
+@vite([
+    'resources/css/app.css',
+    'resources/js/indexdb.js',
+    'resources/js/badAndGoodSample.js',
+    'resources/js/consistency.js',
+    'resources/js/consistencyComparison.js',
+    'resources/js/flatpickr.js',
+])
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", pageInit)
@@ -280,7 +285,12 @@
             console.log("Error Looks like The server got issue saving the data")
         }
 
-        await storeAggregateData(result.data)
+        const filteredData = result.data.map((item) => ({
+            ...item,
+            aggregate_date: item.aggregate_date ? item.aggregate_date.slice(0, 10) : item.aggregate_date,
+        }));
+
+        await storeAggregateData(filteredData)
         setLastUpdate(result.latestUpdate)
     }
 

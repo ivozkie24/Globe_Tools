@@ -75,6 +75,10 @@ class AggregateDataController extends Controller
             }
         })->get();
 
+        foreach($storedData as $data) {
+            $data['aggregate_date'] = $data['aggregate_date']?->format('Y-m-d');
+        }
+
         $latestUpdate = AggregateData::max('updated_at');
 
         return response()->json([

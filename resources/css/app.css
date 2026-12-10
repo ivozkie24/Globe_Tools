@@ -77,20 +77,43 @@ html {
 }
 
 body {
-  font-family: 'Lexend Deca';
-  font-weight: 400;
-  color: var(--text-950);
-  height: 100%;
-  width: 100%;
-  background-color: var(--background-100);
+    font-family: 'Lexend Deca';
+    font-weight: 400;
+    color: var(--text-950);
+    min-height: 100%;
+    width: 100%;
+    background-color: var(--background-100);
 
-  display: grid;
-  grid-template-columns: 0.5fr 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+    display: grid;
+    grid-template-columns: 0.5fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
 
-  gap: 8px;
-  padding: 8px;
+    gap: 8px;
+    padding: 8px;
 }
+
+@media (max-width: 600px) {
+    body {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+    }
+
+    .graphWrappers {
+        grid-column: 1/2 !important;
+    }
+    
+    .graph1Wrapper {
+        grid-row: 2/3 !important;
+    }
+
+    .graph2Wrapper {
+        grid-row: 3/4 !important;
+    }
+
+    .graph345Wrapper {
+        grid-row: 4/5 !important;
+    }
+}   
 
 body::-webkit-scrollbar {
     display: none;
@@ -165,7 +188,6 @@ small {font-size: 0.750rem; /* 12px */}
 .graph3Wrapper, .graph4Wrapper, .graph5Wrapper {
     height: 100%;
     width: 100%;
-    background-color: red;
 }
 
 .dropDownArea {
@@ -260,4 +282,17 @@ small {font-size: 0.750rem; /* 12px */}
 .consCompWrapper {
     right: 0%;
     top: calc(100% + 5px);   
+}
+
+.flatpickr-day.date-green {
+    background: #22c55e;
+    color: white;
+    border-color: #22c55e;
+    border-radius: 20% !important;
+    margin: 2px;
+}
+
+.flatpickr-day.date-green:hover {
+    background: #16a34a;
+    border-color: #16a34a;
 }

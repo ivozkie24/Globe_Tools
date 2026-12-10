@@ -180,3 +180,11 @@ window.getAggregateByDate = async function (date) {
         .equals(nearestDate)
         .toArray();
 };
+
+window.getUniqueAggregateDates = async function () {
+    const uniqueDates = await db.aggregate_data
+        .orderBy("aggregate_date")
+        .uniqueKeys();
+
+    return uniqueDates.filter(Boolean);
+};
