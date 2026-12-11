@@ -1,4 +1,5 @@
-import { getMissingDates, setLastUpdate, storeAggregateData } from "./indexdb.js";
+import { getAggregateByDates, setLastUpdate, storeAggregateData } from "./indexdb.js";
+import { showImportPreview } from "./importPreview.js";
 
 const MONTH_MAP = {
     jan: 0,
@@ -68,7 +69,7 @@ export function formatDate(dateInput, options = {}) {
         const rawYear = parseInt(match[3], 10);
         const fullYear = match[3].length === 2 ? (rawYear <= 69 ? 2000 + rawYear : 1900 + rawYear) : rawYear;
         if (buildValidDate(fullYear, monthIndex, day)) {
-            return `${match[3]}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            return `${fullYear}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         }
     }
 
@@ -80,7 +81,7 @@ export function formatDate(dateInput, options = {}) {
         const rawYear = parseInt(match[3], 10);
         const fullYear = match[3].length === 2 ? (rawYear <= 69 ? 2000 + rawYear : 1900 + rawYear) : rawYear;
         if (buildValidDate(fullYear, monthIndex, day)) {
-            return `${match[3]}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            return `${fullYear}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         }
     }
 
@@ -94,7 +95,7 @@ export function formatDate(dateInput, options = {}) {
         if (match[1].length >= 2 && b >= 1 && b <= 12 && c >= 1 && c <= 31 && a > 31) {
             const fullYear = match[1].length === 2 ? (a <= 69 ? 2000 + a : 1900 + a) : a;
             if (buildValidDate(fullYear, b - 1, c)) {
-                return `${match[1]}-${String(b).padStart(2, "0")}-${String(c).padStart(2, "0")}`;
+                return `${fullYear}-${String(b).padStart(2, "0")}-${String(c).padStart(2, "0")}`;
             }
         }
 
@@ -107,7 +108,7 @@ export function formatDate(dateInput, options = {}) {
         const fullYear = match[3].length === 2 ? (c <= 69 ? 2000 + c : 1900 + c) : c;
 
         if (buildValidDate(fullYear, month - 1, day)) {
-            return `${match[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            return `${fullYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         }
     }
 
@@ -209,21 +210,139 @@ function removeUnnecessaryChar(text) {
 
 function removeUnnecessaryData(text) {
     return text
-        .filter((row) => row[9] !== "")
+        .filter((row) => row[9] !== undefined && row[9] !== "")
         .map((row) => {
-            const goodSample = (row[4] * row[9]) / 100;
-            const badSample = row[4] - goodSample;
+            const sampleCount = Number(row[4]);
+            const consistency = Number(row[9]);
+            const goodSample = (sampleCount * consistency) / 100;
+            const badSample = sampleCount - goodSample;
 
             return {
                 provider: row[0],
-                aggregate_date: row[2],
-                sample_count: row[4],
+                aggregate_date: formatDate(row[2]),
+                sample_count: sampleCount,
                 technology: row[6],
-                consistency: row[9],
+                consistency: consistency,
                 good_sample: goodSample,
                 bad_sample: badSample,
             };
+        })
+        .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.aggregate_date));
+}
+
+function makeRecordKey(date, technology, provider) {
+    return `${String(date).trim()}|${String(technology).trim().toLowerCase()}|${String(provider).trim().toLowerCase()}`;
+}
+
+function hasRecordChanges(existing, incoming) {
+    if (Number(existing.sample_count) !== Number(incoming.sample_count)) {
+        return true;
+    }
+    if (Math.abs(Number(existing.consistency) - Number(incoming.consistency)) > 0.000001) {
+        return true;
+    }
+    if (Math.abs(Number(existing.good_sample) - Number(incoming.good_sample)) > 0.000001) {
+        return true;
+    }
+    if (Math.abs(Number(existing.bad_sample) - Number(incoming.bad_sample)) > 0.000001) {
+        return true;
+    }
+
+    return false;
+}
+
+async function analyzeCsvUpload(fileName, rows) {
+    // Deduplicate same (date, technology, provider) within the CSV
+    const dedupedByKey = new Map();
+    for (const row of rows) {
+        const key = makeRecordKey(row.aggregate_date, row.technology, row.provider);
+        dedupedByKey.set(key, row);
+    }
+
+    const groupedByDate = groupByAggregateDateAsArray(Array.from(dedupedByKey.values()));
+    groupedByDate.sort((a, b) => a.aggregate_date.localeCompare(b.aggregate_date));
+
+    const allDates = groupedByDate.map((group) => group.aggregate_date);
+    const existingRows = await getAggregateByDates(allDates);
+
+    const existingByKey = new Map();
+    const existingDateSet = new Set();
+
+    for (const existing of existingRows) {
+        existingDateSet.add(existing.aggregate_date);
+        const key = makeRecordKey(existing.aggregate_date, existing.technology, existing.provider);
+        existingByKey.set(key, existing);
+    }
+
+    let newCount = 0;
+    let modifiedCount = 0;
+    let unchangedCount = 0;
+    let newDatesCount = 0;
+    let existingDatesCount = 0;
+
+    const dateBreakdown = [];
+    const preparedData = [];
+
+    for (const group of groupedByDate) {
+        const date = group.aggregate_date;
+        const isNewDate = !existingDateSet.has(date);
+
+        if (isNewDate) {
+            newDatesCount++;
+        } else {
+            existingDatesCount++;
+        }
+
+        let dateNew = 0;
+        let dateModified = 0;
+        let dateUnchanged = 0;
+        const itemsToSave = [];
+
+        for (const item of group.items) {
+            const key = makeRecordKey(date, item.technology, item.provider);
+            const existing = existingByKey.get(key);
+
+            if (!existing) {
+                dateNew++;
+                newCount++;
+                itemsToSave.push(item);
+            } else if (hasRecordChanges(existing, item)) {
+                dateModified++;
+                modifiedCount++;
+                itemsToSave.push(item);
+            } else {
+                dateUnchanged++;
+                unchangedCount++;
+            }
+        }
+
+        if (itemsToSave.length > 0) {
+            preparedData.push({
+                aggregate_date: date,
+                items: itemsToSave,
+            });
+        }
+
+        dateBreakdown.push({
+            date,
+            isNewDate,
+            newCount: dateNew,
+            modifiedCount: dateModified,
+            unchangedCount: dateUnchanged,
         });
+    }
+
+    return {
+        fileName,
+        detectedDates: allDates,
+        newDatesCount,
+        existingDatesCount,
+        newCount,
+        modifiedCount,
+        unchangedCount,
+        dateBreakdown,
+        preparedData,
+    };
 }
 
 export function dropAreaInit(onUploadComplete) {
@@ -255,32 +374,31 @@ export function dropAreaInit(onUploadComplete) {
         unFilteredRows.shift();
 
         const rows = removeUnnecessaryData(unFilteredRows);
-        const groupedByDate = groupByAggregateDateAsArray(rows);
-        const allDates = groupedByDate.map((el) => el.aggregate_date);
-        const missingDates = await getMissingDates(allDates);
+        const analysis = await analyzeCsvUpload(file.name, rows);
 
-        const missingDateSet = new Set(missingDates);
-        const preparedData = groupedByDate.filter((el) =>
-            missingDateSet.has(el.aggregate_date)
-        );
+        showImportPreview(analysis, async () => {
+            if (analysis.preparedData.length === 0) return;
 
-        const result = await uploadNewDatesToDB(preparedData);
+            const result = await uploadNewDatesToDB(analysis.preparedData);
 
-        if (result.status != 200) {
-            console.log("Error Looks like The server got issue saving the data");
-            return;
-        }
+            if (result.status != 200) {
+                console.log("Error Looks like The server got issue saving the data");
+                return;
+            }
 
-        const filteredData = result.data.map((item) => ({
-            ...item,
-            aggregate_date: item.aggregate_date ? item.aggregate_date.slice(0, 10) : item.aggregate_date,
-        }));
+            const filteredData = result.data.map((item) => ({
+                ...item,
+                aggregate_date: item.aggregate_date ? item.aggregate_date.slice(0, 10) : item.aggregate_date,
+            }));
 
-        await storeAggregateData(filteredData);
-        setLastUpdate(result.latestUpdate);
+            await storeAggregateData(filteredData);
+            if (result.latestUpdate) {
+                setLastUpdate(result.latestUpdate);
+            }
 
-        if (onUploadComplete) {
-            await onUploadComplete();
-        }
+            if (onUploadComplete) {
+                await onUploadComplete();
+            }
+        });
     });
 }

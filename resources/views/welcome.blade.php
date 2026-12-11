@@ -177,6 +177,51 @@
         </div>
     </div>
 
+    <div class="importPreviewModal">
+        <div class="importPreviewContainer">
+            <div class="importPreviewHeader">
+                <div>
+                    <h4>Import Preview</h4>
+                    <small class="importPreviewFileName">CSV File</small>
+                </div>
+                <button class="closeBtn importCloseBtn">X</button>
+            </div>
+            <p class="importPreviewDatesInfo">Detecting dates...</p>
+            <div class="importStatsGrid">
+                <div class="importStatCard statNew">
+                    <small>New</small>
+                    <h4 class="importNewCount">0</h4>
+                </div>
+                <div class="importStatCard statModified">
+                    <small>Modified</small>
+                    <h4 class="importModifiedCount">0</h4>
+                </div>
+                <div class="importStatCard statUnchanged">
+                    <small>Unchanged</small>
+                    <h4 class="importUnchangedCount">0</h4>
+                </div>
+            </div>
+            <div class="importPreviewTableWrapper">
+                <table class="importPreviewTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>New</th>
+                            <th>Modified</th>
+                            <th>Unchanged</th>
+                        </tr>
+                    </thead>
+                    <tbody class="importPreviewTableBody"></tbody>
+                </table>
+            </div>
+            <div class="importPreviewActions">
+                <button class="cancelImportBtn">Cancel</button>
+                <button class="confirmImportBtn">Import</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         window.lastDbUpdate = @json($lastDbUpdate);
     </script>

@@ -5,6 +5,7 @@ import { initConsistencyGraph, updateConsistencyGraph } from "./consistency.js";
 import { initConsCompGraph, updateConsCompGraph } from "./consistencyComparison.js";
 import { initFlatpickr } from "./flatpickr.js";
 import { expandInit } from "./expandGraph.js";
+import { importPreviewInit } from "./importPreview.js";
 
 document.addEventListener("DOMContentLoaded", pageInit);
 
@@ -18,6 +19,8 @@ async function pageInit() {
             setLastUpdate(newUpdates.latestDate);
         }
     }
+
+    importPreviewInit();
 
     dropAreaInit(async () => {
         await updateSampleGraph();

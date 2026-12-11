@@ -173,3 +173,19 @@ export async function getUniqueAggregateDates() {
 
     return uniqueDates.filter(Boolean);
 }
+
+export async function getAggregateByDates(dates) {
+    if (!Array.isArray(dates) || dates.length === 0) {
+        return [];
+    }
+
+    const uniqueDates = [...new Set(dates.filter(Boolean))];
+    if (uniqueDates.length === 0) {
+        return [];
+    }
+
+    return await aggregateDB.aggregate_data
+        .where("aggregate_date")
+        .anyOf(uniqueDates)
+        .toArray();
+}
