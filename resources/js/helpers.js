@@ -202,15 +202,40 @@ function parseCSVLine(line) {
 
 function removeUnnecessaryChar(text) {
     return text
+        .replace(/^\uFEFF/, "")
         .trim()
         .split(/\r?\n/)
         .filter((line) => line.trim() !== "")
         .map(parseCSVLine);
 }
 
+function isHeaderRow(row) {
+    if (!row || row.length === 0) return false;
+
+    const firstCol = String(row[0] ?? "").trim().toLowerCase();
+    const dateCol = String(row[2] ?? "").trim().toLowerCase();
+    const consistencyCol = String(row[9] ?? "").trim().toLowerCase();
+
+    return (
+        firstCol === "provider" ||
+        dateCol === "aggregate date" ||
+        consistencyCol.includes("consistency")
+    );
+}
+
 function removeUnnecessaryData(text) {
     return text
-        .filter((row) => row[9] !== undefined && row[9] !== "")
+        .filter((row) => {
+            const hasValues =
+                row[4] !== undefined &&
+                row[4] !== "" &&
+                row[9] !== undefined &&
+                row[9] !== "";
+
+            if (!hasValues) return false;
+
+            return !Number.isNaN(Number(row[4])) && !Number.isNaN(Number(row[9]));
+        })
         .map((row) => {
             const sampleCount = Number(row[4]);
             const consistency = Number(row[9]);
@@ -371,7 +396,10 @@ export function dropAreaInit(onUploadComplete) {
 
         const rawText = await file.text();
         const unFilteredRows = removeUnnecessaryChar(rawText);
-        unFilteredRows.shift();
+
+        if (isHeaderRow(unFilteredRows[0])) {
+            unFilteredRows.shift();
+        }
 
         const rows = removeUnnecessaryData(unFilteredRows);
         const analysis = await analyzeCsvUpload(file.name, rows);
