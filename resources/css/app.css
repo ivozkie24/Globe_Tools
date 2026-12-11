@@ -308,14 +308,13 @@ small {font-size: 0.750rem; /* 12px */}
 }
 
 .fullScreenViewModal {
-    position: absolute;
+    position: fixed;
     top: 0%;
     left: 0%;
     height: 100dvh;
     width: 100dvw;
     z-index: 10;
     backdrop-filter: grayscale(100%) blur(3px);
-    display: grid;
     place-items: center;
     padding: 24px;
 
@@ -332,12 +331,35 @@ small {font-size: 0.750rem; /* 12px */}
     gap: 8px;
 
     display: grid;
-    grid-template-columns: 1fr 0.3fr auto;
-    grid-template-rows: 1.777rem 1fr;
+    grid-template-columns: 1fr auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
 }
 
 .graphFullScreenViewContainer h4 {
     height: 1.777rem;
+}
+
+.fullScreenActions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 2rem;
+    place-self: center;
+}
+
+.fullScreenFilterContainer {
+    width: auto;
+}
+
+.fullScreenFilterModal {
+    right: 0;
+    top: calc(100% + 8px);
+}
+
+.expandedFilterGroup {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .closeBtn {
@@ -369,11 +391,11 @@ small {font-size: 0.750rem; /* 12px */}
 
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
 }
 .exportBtn {
     height: 2rem;
-    padding: 4px;
+    padding: 4px 10px;
     background-color: var(--primary-500);
     color: var(--text-100);
 
@@ -393,8 +415,33 @@ small {font-size: 0.750rem; /* 12px */}
 .fullScreenCanvasWrapper {
     height: 100%;
     width: 100%;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px;
+    position: relative;
 
     background-color: white;
     grid-column: 1/4;
     border-radius: var(--border-radius);
+}
+
+.fullScreenCanvasWrapper.threeGraphs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.fullScreenChartBox {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .fullScreenCanvasWrapper.threeGraphs {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+    }
 }

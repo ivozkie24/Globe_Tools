@@ -1,93 +1,126 @@
-const dateInput = document.querySelector('.consCompDateInput')
-const graphsContainer = document.querySelectorAll('.consCompGraph')
-let graphs = []
+import { getAggregateByDate, getNewestAggregateDate } from "./indexdb.js";
+import { formatDate } from "./helpers.js";
 
-dateInput.value = await getNewestAggregateDate()
+const dateInput = document.querySelector(".consCompDateInput");
+const graphsContainer = document.querySelectorAll(".consCompGraph");
 
-dateInput.addEventListener('change', (event) => updateConsCompGraph())
+let graphs = [];
 
-window.updateConsCompGraph = async function() {
-  const inputDate = dateInput.value
+export async function initConsCompGraph() {
+    dateInput.value = (await getNewestAggregateDate()) ?? "";
+    dateInput.addEventListener("change", updateConsCompGraph);
 
-  if(!inputDate)
-    return
-
-  const selectedDate = formatDate(inputDate)
-  const lastWeekDate = getLastWeekSameDay(selectedDate)
-
-  const selectedData = await window.getAggregateByDate(selectedDate);
-  const lastWeekData = await window.getAggregateByDate(lastWeekDate);
-
-  const lteData = selectedData.filter((el) => el.technology === "lte").map((el) => el.consistency)
-  const nrData = selectedData.filter((el) => el.technology == "5g").map((el) => el.consistency)
-  const cellular = selectedData.filter((el) => el.technology == "cellular").map((el) => el.consistency)
-  
-  const oldLteData = lastWeekData.filter((el) => el.technology === "lte").map((el) => el.consistency)
-  const oldNrData = lastWeekData.filter((el) => el.technology === "5g").map((el) => el.consistency)
-  const oldCellularData = lastWeekData.filter((el) => el.technology === "cellular").map((el) => el.consistency)
-
-  createGraph(0, 'Cellular', selectedDate, lastWeekDate, cellular, oldCellularData)
-  createGraph(1, 'lte', selectedDate, lastWeekDate, nrData, oldNrData)
-  createGraph(2, '5g', selectedDate, lastWeekDate, lteData, oldLteData)
+    await updateConsCompGraph();
 }
 
 function getLastWeekSameDay(yyMmDd) {
-  const [yy, mm, dd] = yyMmDd.split("-").map(Number);
-  const year = yy;
+    const [yy, mm, dd] = yyMmDd.split("-").map(Number);
+    const date = new Date(yy, mm - 1, dd);
+    date.setDate(date.getDate() - 7);
 
-  const date = new Date(year, mm - 1, dd);
-  date.setDate(date.getDate() - 7);
+    const outYY = String(date.getFullYear());
+    const outMM = String(date.getMonth() + 1).padStart(2, "0");
+    const outDD = String(date.getDate()).padStart(2, "0");
 
-  const outYY = String(date.getFullYear());
-  const outMM = String(date.getMonth() + 1).padStart(2, "0");
-  const outDD = String(date.getDate()).padStart(2, "0");
-
-  return `${outYY}-${outMM}-${outDD}`;
+    return `${outYY}-${outMM}-${outDD}`;
 }
 
-function createGraph(index, title, selectedDate, lastWeekDate, cellular, oldCellularData) {
-  const ctx = graphsContainer[index]
+export async function getConsCompGraphData() {
+    const inputDate = dateInput.value;
+    if (!inputDate) return null;
 
-  if(graphs[index])
-    graphs[index].destroy()
+    const selectedDate = formatDate(inputDate);
+    const lastWeekDate = getLastWeekSameDay(selectedDate);
 
-  graphs[index] = new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels: ['Smart', 'Globe', 'DITO'],
-      datasets: [
-        {
-          label: lastWeekDate ,
-          data: oldCellularData,
-          backgroundColor: "#f59e0b",
-        },
-        {
-          label: selectedDate, 
-          data: cellular,
-          backgroundColor: "#2563eb",
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        y: {
-          beginAtZero: true,
-        },
-      },
-      plugins: {
-        title: {
-          display: true,
-          text: title,
-          align: "center",
-          font: {
-            size: 16,
-            weight: "bold",
-          },
-        },
-      },
-    },
-  });
+    const selectedData = await getAggregateByDate(selectedDate);
+    const lastWeekData = await getAggregateByDate(lastWeekDate);
+
+    const lteData = selectedData.filter((el) => el.technology === "lte").map((el) => el.consistency);
+    const nrData = selectedData.filter((el) => el.technology == "5g").map((el) => el.consistency);
+    const cellular = selectedData.filter((el) => el.technology == "cellular").map((el) => el.consistency);
+
+    const oldLteData = lastWeekData.filter((el) => el.technology === "lte").map((el) => el.consistency);
+    const oldNrData = lastWeekData.filter((el) => el.technology === "5g").map((el) => el.consistency);
+    const oldCellularData = lastWeekData.filter((el) => el.technology === "cellular").map((el) => el.consistency);
+
+    return {
+        selectedDate,
+        lastWeekDate,
+        charts: [
+            { title: "Cellular", currentData: cellular, oldData: oldCellularData },
+            { title: "lte", currentData: lteData, oldData: oldLteData },
+            { title: "5g", currentData: nrData, oldData: oldNrData },
+        ],
+    };
 }
 
+export function buildConsCompChartConfig(title, selectedDate, lastWeekDate, currentData, oldData) {
+    return {
+        type: "bar",
+        data: {
+            labels: ["Smart", "Globe", "DITO"],
+            datasets: [
+                {
+                    label: lastWeekDate,
+                    data: oldData,
+                    backgroundColor: "#f59e0b",
+                },
+                {
+                    label: selectedDate,
+                    data: currentData,
+                    backgroundColor: "#2563eb",
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                },
+            },
+            plugins: {
+                title: {
+                    display: true,
+                    text: title,
+                    align: "center",
+                    font: {
+                        size: 16,
+                        weight: "bold",
+                    },
+                },
+            },
+        },
+    };
+}
+
+function createGraph(index, title, selectedDate, lastWeekDate, currentData, oldData) {
+    const ctx = graphsContainer[index];
+    if (!ctx) return;
+
+    if (graphs[index]) {
+        graphs[index].destroy();
+    }
+
+    graphs[index] = new Chart(
+        ctx,
+        buildConsCompChartConfig(title, selectedDate, lastWeekDate, currentData, oldData)
+    );
+}
+
+export async function updateConsCompGraph() {
+    const graphData = await getConsCompGraphData();
+    if (!graphData) return;
+
+    graphData.charts.forEach((chart, index) => {
+        createGraph(
+            index,
+            chart.title,
+            graphData.selectedDate,
+            graphData.lastWeekDate,
+            chart.currentData,
+            chart.oldData
+        );
+    });
+}

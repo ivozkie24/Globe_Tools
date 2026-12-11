@@ -1,127 +1,121 @@
-const samplesStartDateInput = document.querySelector('.samplesStartDateInput')
-const samplesEndDateInput = document.querySelector('.samplesEndDateInput')
-const sampleTechSelect = document.querySelector('.sampleTechSelect')
-const sampleNetworkSelect = document.querySelector('.sampleNetworkSelect')
+import { getAggregateDateRange, getNewestAggregateDate, getOldestAggregateDate } from "./indexdb.js";
+import { formatDate, groupByAggregateDateAsArray } from "./helpers.js";
 
-samplesStartDateInput.value = await getOldestAggregateDate()
-samplesEndDateInput.value = await getNewestAggregateDate()
-sampleTechSelect.value = 'lte'
-sampleNetworkSelect.value = 'Globe'
+const samplesStartDateInput = document.querySelector(".samplesStartDateInput");
+const samplesEndDateInput = document.querySelector(".samplesEndDateInput");
+const sampleTechSelect = document.querySelector(".sampleTechSelect");
+const sampleNetworkSelect = document.querySelector(".sampleNetworkSelect");
 
-let sampleGraph
+let sampleGraph = null;
 
-samplesStartDateInput.addEventListener('change', (event) => {
-    updateSampleGraph()
-});
+export async function initSampleGraph() {
+    samplesStartDateInput.value = (await getOldestAggregateDate()) ?? "";
+    samplesEndDateInput.value = (await getNewestAggregateDate()) ?? "";
+    sampleTechSelect.value = "lte";
+    sampleNetworkSelect.value = "Globe";
 
-samplesEndDateInput.addEventListener('change', (event) => {
-    updateSampleGraph()
-});
+    samplesStartDateInput.addEventListener("change", updateSampleGraph);
+    samplesEndDateInput.addEventListener("change", updateSampleGraph);
+    sampleTechSelect.addEventListener("change", updateSampleGraph);
+    sampleNetworkSelect.addEventListener("change", updateSampleGraph);
 
-sampleTechSelect.addEventListener('change', (event) => {
-    updateSampleGraph()
-});
-
-sampleNetworkSelect.addEventListener('change', (event) => {
-    updateSampleGraph()
-});
-
-window.updateSampleGraph = function() {
-    const startDate = formatDate(samplesStartDateInput.value);    
-    const endDate = formatDate(samplesEndDateInput.value);    
-    const network = sampleNetworkSelect.value
-    const tech = sampleTechSelect.value
-
-    if(!startDate || !endDate || !network || !tech)
-        return
-
-    calcGoodAndBad(startDate, endDate, network, tech)
+    await updateSampleGraph();
 }
 
-async function calcGoodAndBad(startDate, endDate, network, tech) {
+export async function getSampleGraphData() {
+    const startDate = formatDate(samplesStartDateInput.value);
+    const endDate = formatDate(samplesEndDateInput.value);
+    const network = sampleNetworkSelect.value;
+    const tech = sampleTechSelect.value;
+
+    if (!startDate || !endDate || !network || !tech) {
+        return null;
+    }
 
     const provider = network.toLowerCase();
     const technology = tech.toLowerCase();
 
-    const collectedData = await getAggregateDateRange(startDate, endDate)
-
+    const collectedData = await getAggregateDateRange(startDate, endDate);
     const groupedByDate = groupByAggregateDateAsArray(collectedData);
 
-    const indexOfStartDate = groupedByDate.findIndex((el) => el.aggregate_date == startDate)
-    const indexOfEndDate = groupedByDate.findIndex((el) => el.aggregate_date == endDate)
-    const slicedDates = groupedByDate.slice(indexOfStartDate, indexOfEndDate + 1)
-    
+    const indexOfStartDate = groupedByDate.findIndex((el) => el.aggregate_date == startDate);
+    const indexOfEndDate = groupedByDate.findIndex((el) => el.aggregate_date == endDate);
+    const slicedDates =
+        indexOfStartDate !== -1 && indexOfEndDate !== -1
+            ? groupedByDate.slice(indexOfStartDate, indexOfEndDate + 1)
+            : groupedByDate;
+
     const filteredData = slicedDates.map((el) => {
-        const samples = el.items.filter((item) =>
-            item.provider.toLowerCase() === provider &&
-            item.technology.toLowerCase() === technology
+        const samples = el.items.filter(
+            (item) =>
+                item.provider.toLowerCase() === provider &&
+                item.technology.toLowerCase() === technology
         );
 
         return {
             date: el.aggregate_date,
             good: samples.reduce((sum, item) => sum + Number(item.good_sample), 0),
-            bad: samples.reduce((sum, item) => sum + Number(item.bad_sample), 0)
+            bad: samples.reduce((sum, item) => sum + Number(item.bad_sample), 0),
         };
     });
 
-    const dates = filteredData.map(el => el.date);
-    
-    const goodSamples = filteredData.map(el => el.good);
-    const badSamples = filteredData.map(el => el.bad);
-
-    renderSampleGraphs(dates, goodSamples, badSamples);
+    return {
+        startDate,
+        endDate,
+        network,
+        tech,
+        labels: filteredData.map((el) => el.date),
+        goodSamples: filteredData.map((el) => el.good),
+        badSamples: filteredData.map((el) => el.bad),
+    };
 }
 
-function renderSampleGraphs(labels, goodSamples, badSamples) {
-    const ctx = document.querySelector(".sampleGraph");
-
-    if(sampleGraph) {
-        sampleGraph.destroy() 
-    }
-
-    sampleGraph = new Chart(ctx, {
-        type: 'bar',
+export function buildSampleChartConfig(labels, goodSamples, badSamples, isExpanded = false) {
+    return {
+        type: "bar",
         data: {
             labels: labels,
             datasets: [
                 {
-                    type: 'line',
-                    label: 'Good Samples',
+                    type: "line",
+                    label: "Good Samples",
                     data: goodSamples,
                     tension: 0.1,
                     yAxisID: "y1",
-                    // backgroundColor: 'skyblue',
-                    // borderColor: 'blue',
                 },
                 {
-                    label: 'Bad Samples',
+                    label: "Bad Samples",
                     data: badSamples,
-                    borderwidth: 1,
+                    borderWidth: 1,
                     yAxisID: "y",
-                    // backgroundColor: 'orange',
                 },
             ],
         },
         options: {
             responsive: true,
+            maintainAspectRatio: !isExpanded,
             scales: {
                 y: {
-                    beginAtZero: true
-                }
-            }
-        }
-    })
+                    beginAtZero: true,
+                },
+            },
+        },
+    };
 }
 
-window.showBADExpandGraph = async function(isOpen) {
-    const graphFullScreenContainer = document.querySelector('.graphFullScreenViewContainer')
+export async function updateSampleGraph() {
+    const graphData = await getSampleGraphData();
+    if (!graphData) return;
 
-    if(!isOpen){
-        graphFullScreenContainer.style.display = 'none'
-        return
+    const ctx = document.querySelector(".sampleGraph");
+    if (!ctx) return;
+
+    if (sampleGraph) {
+        sampleGraph.destroy();
     }
 
-    graphFullScreenContainer.style.display = 'grid'
-
-    graphFullScreenContainer.querySelector('h4').textContent = 'Good and Bad Graph'
+    sampleGraph = new Chart(
+        ctx,
+        buildSampleChartConfig(graphData.labels, graphData.goodSamples, graphData.badSamples)
+    );
 }

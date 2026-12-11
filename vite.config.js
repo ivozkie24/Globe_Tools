@@ -9,11 +9,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
-                'resources/js/indexdb.js',
-                'resources/js/badAndGoodSample.js',
-                'resources/js/consistency.js',
-                'resources/js/consistencyComparison.js',
-                'resources/js/flatpickr.js',
+                'resources/js/app.js',
             ],
             refresh: true,
             fonts: [
