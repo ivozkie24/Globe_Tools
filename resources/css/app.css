@@ -61,8 +61,8 @@
     --accent-900: #030830;
     --accent-950: #010418;
 
-
-}
+    --border-radius: 5px;
+}   
 
 * {
     padding: 0;
@@ -141,7 +141,7 @@ small {font-size: 0.750rem; /* 12px */}
 .wrappers {
     height: 100%;
     width: 100%;
-    border-radius: 20px;
+    border-radius: var(--border-radius);
     padding: 8px;
 
     background-color: var(--background-50);
@@ -175,7 +175,7 @@ small {font-size: 0.750rem; /* 12px */}
     position: relative;
 
     display: grid;
-    border-radius: 25px;
+    border-radius: var(--border-radius);
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: auto 1fr;
     gap: 4px;
@@ -230,7 +230,7 @@ small {font-size: 0.750rem; /* 12px */}
     border-radius: inherit;
 }
 
-.filterBtn {
+.filterBtn, .expandBtn {
     background-color: var(--accent-500);
     outline: none;
     border: none;
@@ -238,7 +238,7 @@ small {font-size: 0.750rem; /* 12px */}
     color: var(--text-100);
 
     height: 100%;
-    aspect-ratio: 1/0.3;
+    aspect-ratio: 1/1;
 
     place-self: end;
 
@@ -247,9 +247,15 @@ small {font-size: 0.750rem; /* 12px */}
     justify-content: center;
     gap: 4px;
     flex-wrap: wrap;
+
+    cursor: pointer;
 }
 
-.filterBtn img{
+.filterBtn:hover, .expandBtn:hover {
+    scale: 1.1;
+}
+
+.filterBtn img, .expandBtn img{
     height: 1rem;
     width: auto;
 }
@@ -258,6 +264,10 @@ small {font-size: 0.750rem; /* 12px */}
     height: 100%;
     width: 100%;
     position: relative;
+
+    display: flex;
+    justify-content: end;
+    gap: 4px;
 }
 
 .openFilter {
@@ -270,7 +280,7 @@ small {font-size: 0.750rem; /* 12px */}
     flex-direction: column;
     gap: 8px;
     box-shadow: 1px 1px 2px gray;
-    border-radius: 20px;
+    border-radius: var(--border-radius);;
     z-index: 2;
 }
 
@@ -295,4 +305,96 @@ small {font-size: 0.750rem; /* 12px */}
 .flatpickr-day.date-green:hover {
     background: #16a34a;
     border-color: #16a34a;
+}
+
+.fullScreenViewModal {
+    position: absolute;
+    top: 0%;
+    left: 0%;
+    height: 100dvh;
+    width: 100dvw;
+    z-index: 10;
+    backdrop-filter: grayscale(100%) blur(3px);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+
+    display: none;
+}
+
+.graphFullScreenViewContainer {
+    height: 100%;
+    width: 100%;
+
+    background-color: var(--background-200);
+    border-radius: var(--border-radius);
+    padding: 12px;
+    gap: 8px;
+
+    display: grid;
+    grid-template-columns: 1fr 0.3fr auto;
+    grid-template-rows: 1.777rem 1fr;
+}
+
+.graphFullScreenViewContainer h4 {
+    height: 1.777rem;
+}
+
+.closeBtn {
+    height: 2rem;
+    aspect-ratio: 1/1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: tomato;
+    border-radius: var(--border-radius);
+    outline: none;
+    border: none;
+    font-size: 1.30rem;
+    transition: 0.2s ease-in-out;
+
+    cursor: pointer;
+
+    place-self: center;
+}
+
+.closeBtn:hover {
+    scale: 1.1
+}
+
+.exportDiv {
+    height: 100%;
+    width: 100%;
+    padding: 8px;
+
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.exportBtn {
+    height: 2rem;
+    padding: 4px;
+    background-color: var(--primary-500);
+    color: var(--text-100);
+
+    cursor: pointer;
+
+    outline: none;
+    border: none;
+
+    border-radius: var(--border-radius);
+    transition: 0.2s ease-in-out;
+}
+
+.exportBtn:hover {
+    scale: 1.1
+}   
+
+.fullScreenCanvasWrapper {
+    height: 100%;
+    width: 100%;
+
+    background-color: white;
+    grid-column: 1/4;
+    border-radius: var(--border-radius);
 }

@@ -23,7 +23,8 @@
     <div class="graph1Wrapper wrappers graphWrappers">
         <h5>Good And Bad Samples</h5>
         <div class="filterContainer">
-            <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+            <button class="expandBtn"><img src="{{ asset('images/icons/expand.png') }}" alt="" title="Expand"></button>
+            <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="" title="Filter"></button>
             <div class="filterModal">
                 <div>
                     <label for="samplesStartDateInput">Start Date</label>
@@ -58,7 +59,8 @@
     <div class="graph2Wrapper wrappers graphWrappers">
         <h5>Consistency Scores</h5>
         <div class="filterContainer">
-            <button class="filterBtn consistencyFilterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+            <button class="expandBtn"><img src="{{ asset('images/icons/expand.png') }}" alt="" title="Expand"></button>
+            <button class="filterBtn consistencyFilterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="" title="Filter"></button>
             <div class="filterModal consistencyFilterWrapper">
                 <div>
                     <label for="consistencyStartDateInput">Start Date</label>
@@ -84,7 +86,8 @@
     <div class="graph345Wrapper graphWrappers">
         <h5>Last Week Consistency Comparison</h5>
         <div class="filterContainer">
-            <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="">Filter</button>
+            <button class="expandBtn"><img src="{{ asset('images/icons/expand.png') }}" alt="" title="Expand"></button>
+            <button class="filterBtn"><img src="{{ asset('/images/icons/filter.png') }}" alt="" title="Filter"></button>
             <div class="filterModal consCompWrapper">
                 <label for="consCompDateInput">Date</label>
                 <input class="consCompDateInput custom-date" id="consCompDateInput" type="date">
@@ -101,7 +104,17 @@
         </div>
     </div>
     <div class="fullScreenViewModal">
-        
+        <div class="graphFullScreenViewContainer">
+            <h4>Good Sample Graph</h4>
+            <div class="exportDiv">
+                <button class="exportBtn">Export</button>
+                <p>Selected Dates</p>
+            </div>
+            <button class="closeBtn">X</button>
+            <div class="fullScreenCanvasWrapper">
+                <canvas></canvas>
+            </div>
+        </div>
     </div>
 </body>
 @vite([
@@ -134,6 +147,7 @@
         }, 100)
 
         filterInit()
+        expandInit()
     }
 
     function filterInit() {
@@ -171,6 +185,11 @@
                 });
             }
         });
+    }
+
+    function expandInit() {
+        const expandGABBtn = document.querySelectorAll('.expandBtn')[0]
+        expandGABBtn.addEventListener('click', showBADExpandGraph(true))
     }
 
     async function getNewUpdateFromDB(date) {

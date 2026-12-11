@@ -3,7 +3,6 @@ const samplesEndDateInput = document.querySelector('.samplesEndDateInput')
 const sampleTechSelect = document.querySelector('.sampleTechSelect')
 const sampleNetworkSelect = document.querySelector('.sampleNetworkSelect')
 
-
 samplesStartDateInput.value = await getOldestAggregateDate()
 samplesEndDateInput.value = await getNewestAggregateDate()
 sampleTechSelect.value = 'lte'
@@ -112,4 +111,17 @@ function renderSampleGraphs(labels, goodSamples, badSamples) {
             }
         }
     })
+}
+
+window.showBADExpandGraph = async function(isOpen) {
+    const graphFullScreenContainer = document.querySelector('.graphFullScreenViewContainer')
+
+    if(!isOpen){
+        graphFullScreenContainer.style.display = 'none'
+        return
+    }
+
+    graphFullScreenContainer.style.display = 'grid'
+
+    graphFullScreenContainer.querySelector('h4').textContent = 'Good and Bad Graph'
 }
