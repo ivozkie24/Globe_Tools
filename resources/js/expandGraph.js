@@ -96,9 +96,25 @@ function createCanvasBox() {
     return canvas;
 }
 
+function showExpandedNoData(title, fileName) {
+    clearExpandedCharts();
+    modalTitle.textContent = title;
+    selectedDatesText.textContent = "No data available";
+    currentFileName = fileName;
+
+    const noDataDiv = document.createElement("div");
+    noDataDiv.className = "noDataLabel";
+    noDataDiv.style.display = "flex";
+    noDataDiv.textContent = "No data available";
+    canvasWrapper.appendChild(noDataDiv);
+}
+
 async function renderSampleExpandGraph() {
     const data = await getSampleGraphData();
-    if (!data) return;
+    if (!data || data.labels.length === 0) {
+        showExpandedNoData("Good And Bad Samples", "good-and-bad-samples.png");
+        return;
+    }
 
     clearExpandedCharts();
     modalTitle.textContent = "Good And Bad Samples";
@@ -126,7 +142,10 @@ async function openSampleExpandGraph() {
 
 async function renderConsistencyExpandGraph() {
     const data = await getConsistencyGraphData();
-    if (!data) return;
+    if (!data || data.labels.length === 0) {
+        showExpandedNoData("Consistency Scores", "consistency-scores.png");
+        return;
+    }
 
     clearExpandedCharts();
     modalTitle.textContent = "Consistency Scores";
@@ -153,7 +172,10 @@ async function openConsistencyExpandGraph() {
 
 async function renderConsCompExpandGraph() {
     const data = await getConsCompGraphData();
-    if (!data) return;
+    if (!data) {
+        showExpandedNoData("Last Week Consistency Comparison", "consistency-comparison.png");
+        return;
+    }
 
     clearExpandedCharts();
     canvasWrapper.classList.add("threeGraphs");

@@ -26,6 +26,10 @@ function getLastWeekSameDay(yyMmDd) {
 }
 
 export async function getConsCompGraphData() {
+    if (!dateInput.value) {
+        dateInput.value = (await getNewestAggregateDate()) ?? "";
+    }
+
     const inputDate = dateInput.value;
     if (!inputDate) return null;
 
@@ -34,6 +38,10 @@ export async function getConsCompGraphData() {
 
     const selectedData = await getAggregateByDate(selectedDate);
     const lastWeekData = await getAggregateByDate(lastWeekDate);
+
+    if (selectedData.length === 0 && lastWeekData.length === 0) {
+        return null;
+    }
 
     const lteData = selectedData.filter((el) => el.technology === "lte").map((el) => el.consistency);
     const nrData = selectedData.filter((el) => el.technology == "5g").map((el) => el.consistency);
@@ -110,8 +118,27 @@ function createGraph(index, title, selectedDate, lastWeekDate, currentData, oldD
 }
 
 export async function updateConsCompGraph() {
+    const graphBoxes = document.querySelectorAll(".graph3Wrapper, .graph4Wrapper, .graph5Wrapper");
+    const noDataLabel = document.querySelector(".consCompNoData");
+
     const graphData = await getConsCompGraphData();
-    if (!graphData) return;
+
+    if (!graphData) {
+        graphs.forEach((chart) => {
+            if (chart) chart.destroy();
+        });
+        graphs = [];
+        graphBoxes.forEach((box) => {
+            box.style.display = "none";
+        });
+        if (noDataLabel) noDataLabel.style.display = "flex";
+        return;
+    }
+
+    if (noDataLabel) noDataLabel.style.display = "none";
+    graphBoxes.forEach((box) => {
+        box.style.display = "block";
+    });
 
     graphData.charts.forEach((chart, index) => {
         createGraph(

@@ -20,6 +20,13 @@ export async function initConsistencyGraph() {
 }
 
 export async function getConsistencyGraphData() {
+    if (!conStartDateInput.value) {
+        conStartDateInput.value = (await getOldestAggregateDate()) ?? "";
+    }
+    if (!conEndDateInput.value) {
+        conEndDateInput.value = (await getNewestAggregateDate()) ?? "";
+    }
+
     const startDate = formatDate(conStartDateInput.value);
     const endDate = formatDate(conEndDateInput.value);
     const tech = conTechSelect.value;
@@ -105,11 +112,24 @@ export function buildConsistencyChartConfig(labels, globe, smart, dito, isExpand
 }
 
 export async function updateConsistencyGraph() {
-    const graphData = await getConsistencyGraphData();
-    if (!graphData) return;
-
     const ctx = document.querySelector(".consistencyGraph");
+    const noDataLabel = document.querySelector(".consistencyNoData");
     if (!ctx) return;
+
+    const graphData = await getConsistencyGraphData();
+
+    if (!graphData || graphData.labels.length === 0) {
+        if (consistencyGraphs) {
+            consistencyGraphs.destroy();
+            consistencyGraphs = null;
+        }
+        ctx.style.display = "none";
+        if (noDataLabel) noDataLabel.style.display = "flex";
+        return;
+    }
+
+    if (noDataLabel) noDataLabel.style.display = "none";
+    ctx.style.display = "block";
 
     if (consistencyGraphs) {
         consistencyGraphs.destroy();

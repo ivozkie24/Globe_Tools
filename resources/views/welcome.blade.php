@@ -55,6 +55,7 @@
             </div>
         </div>
         <canvas class="sampleGraph graph"></canvas>
+        <div class="noDataLabel sampleNoData">No data available</div>
     </div>
     <div class="graph2Wrapper wrappers graphWrappers">
         <h5>Consistency Scores</h5>
@@ -82,6 +83,7 @@
             </div>
         </div>
         <canvas class="consistencyGraph graph"></canvas>
+        <div class="noDataLabel consistencyNoData">No data available</div>
     </div>
     <div class="graph345Wrapper graphWrappers">
         <h5>Last Week Consistency Comparison</h5>
@@ -102,6 +104,7 @@
         <div class="graph5Wrapper">
             <canvas class="graph consCompGraph"></canvas>
         </div>
+        <div class="noDataLabel consCompNoData">No data available</div>
     </div>
     <div class="fullScreenViewModal">
         <div class="graphFullScreenViewContainer">

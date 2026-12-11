@@ -23,6 +23,13 @@ export async function initSampleGraph() {
 }
 
 export async function getSampleGraphData() {
+    if (!samplesStartDateInput.value) {
+        samplesStartDateInput.value = (await getOldestAggregateDate()) ?? "";
+    }
+    if (!samplesEndDateInput.value) {
+        samplesEndDateInput.value = (await getNewestAggregateDate()) ?? "";
+    }
+
     const startDate = formatDate(samplesStartDateInput.value);
     const endDate = formatDate(samplesEndDateInput.value);
     const network = sampleNetworkSelect.value;
@@ -104,11 +111,24 @@ export function buildSampleChartConfig(labels, goodSamples, badSamples, isExpand
 }
 
 export async function updateSampleGraph() {
-    const graphData = await getSampleGraphData();
-    if (!graphData) return;
-
     const ctx = document.querySelector(".sampleGraph");
+    const noDataLabel = document.querySelector(".sampleNoData");
     if (!ctx) return;
+
+    const graphData = await getSampleGraphData();
+
+    if (!graphData || graphData.labels.length === 0) {
+        if (sampleGraph) {
+            sampleGraph.destroy();
+            sampleGraph = null;
+        }
+        ctx.style.display = "none";
+        if (noDataLabel) noDataLabel.style.display = "flex";
+        return;
+    }
+
+    if (noDataLabel) noDataLabel.style.display = "none";
+    ctx.style.display = "block";
 
     if (sampleGraph) {
         sampleGraph.destroy();
