@@ -7,4 +7,4 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [AggregateDataController::class, 'index']);
 
 Route::post('/get/updates', [AggregateDataController::class, 'getUpdates']);
-Route::post('/data/store', [AggregateDataController::class, 'store'])->name('data.store');
+Route::post('/upload/aggregate_data', [AggregateDataController::class, 'store'])->name('data.store');
